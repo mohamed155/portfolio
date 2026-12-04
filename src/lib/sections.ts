@@ -4,9 +4,9 @@
 // active tab read off the same `[data-section]` markers.
 export const SECTIONS: [string, string][] = [
   ['about', '01 about'],
-  ['skills', '02 capabilities'],
-  ['experience', '03 experience'],
-  ['work', '04 selected work'],
+  ['work', '02 selected work'],
+  ['skills', '03 capabilities'],
+  ['experience', '04 experience'],
   ['education', '06 education'],
   ['contact', '07 contact'],
 ];

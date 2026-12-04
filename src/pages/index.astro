@@ -1,7 +1,9 @@
 ---
 // Home. The only route that runs the boot sequence. Section order matches
-// Portfolio v2.dc.html: hero -> about -> capabilities -> experience -> work
-// -> also shipped -> education -> contact.
+// Portfolio v2.dc.html, except that selected work now follows about so a
+// visitor reaches the strongest project before the 11-role experience list:
+// hero -> about -> work -> capabilities -> experience -> also shipped ->
+// education -> contact.
 import PageLayout from '../layouts/PageLayout.astro';
 import BootSequence from '../components/organisms/BootSequence/BootSequence.astro';
 import Hero from '../components/organisms/Hero/Hero.astro';
@@ -34,9 +36,9 @@ const structuredData = {
   <BootSequence />
   <Hero />
   <About />
+  <SelectedWork />
   <Capabilities />
   <ExperienceList />
-  <SelectedWork />
   <AlsoShipped />
   <Education />
   <ContactSection />

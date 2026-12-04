@@ -24,7 +24,7 @@ export default function CapabilitiesIsland() {
   return (
     <section id="skills" data-section="skills" className="border-t border-t-bd2 py-[84px]">
       <div data-reveal className="mb-8 flex items-baseline gap-[18px] border-b border-b-bd pb-[14px]">
-        <span className="text-[11px] tracking-caps text-ac">02</span>
+        <span className="text-[11px] tracking-caps text-ac">03</span>
         <h2 className="font-display text-body-xs font-bold uppercase tracking-caps-widest text-fg">capabilities</h2>
         <span className="ml-auto text-label-sm tracking-caps text-fg3">{String(CATS.length).padStart(2, '0')} domains</span>
       </div>

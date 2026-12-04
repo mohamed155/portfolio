@@ -27,6 +27,19 @@ const caseStudies = defineCollection({
     // 4-up meta strip
     meta: z.array(kv).length(4),
 
+    // 00 engineering story — optional lead-in that sits directly under the
+    // hero: one concrete failure, the fix, and how the fix itself was verified.
+    story: z.object({
+      heading: z.string(),
+      problem: z.string(),
+      fixes: z.array(z.object({ t: z.string(), d: z.string() })).min(2).max(4),
+      proof: z.object({
+        heading: z.string(),
+        lead: z.string(),
+        steps: z.array(z.string()).min(2).max(6)
+      })
+    }).optional(),
+
     // 01 product context — exactly three cards
     context: z.array(kv).length(3),
 

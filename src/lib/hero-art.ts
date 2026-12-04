@@ -1,7 +1,10 @@
-// Hero.island.tsx's ASCII scene cycler. Six ten-second scenes — a rotating
-// token torus, a coding tunnel, a git log --graph, a rebase, a compile loop,
-// and a call stack — drawn into a <pre> as plain characters, no canvas or
-// library. Every transition uses the same reading-order "print" mask as the
+// Hero.island.tsx's ASCII scene cycler. Fourteen ten-second scenes drawn into
+// a <pre> as plain characters, no canvas or library. Six are engineering
+// scenes (a rotating token torus, a coding tunnel, a git log --graph, a
+// rebase, a compile loop, a call stack); eight are AI-engineering scenes (a
+// token stream with next-token odds, vector search, provider failover behind
+// a circuit breaker, an attention heatmap, a RAG pipeline, a neural-net
+// forward pass, a tokenizer split and an agent loop with an approval gate). Every transition uses the same reading-order "print" mask as the
 // rest of the terminal chrome, so a scene change reads as one continuous
 // typing pass. Ported from the Claude Design source (Portfolio v2.dc.html).
 export function startHeroArt(el: HTMLPreElement): () => void {
@@ -43,6 +46,23 @@ export function startHeroArt(el: HTMLPreElement): () => void {
     const g = s[((i % s.length) + s.length) % s.length];
     return g === ' ' ? '·' : g;
   };
+
+  // Helpers for the AI scenes. `hash` is a stable 0..1 value per (a, b) so a
+  // scene's "random" data never changes between frames; `line` walks the cells
+  // between two points; `typedLen` is how many characters of a string a
+  // typewriter has printed `ms` per character after `start`.
+  const hash = (a: number, b: number) => {
+    let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const line = (c0: number, r0: number, c1: number, r1: number, cb: (c: number, r: number, f: number) => void) => {
+    const n = Math.max(Math.abs(c1 - c0), Math.abs(r1 - r0), 1);
+    for (let i = 0; i <= n; i++) cb(Math.round(c0 + ((c1 - c0) * i) / n), Math.round(r0 + ((r1 - r0) * i) / n), i / n);
+  };
+  const typedLen = (local: number, start: number, ms: number, len: number) =>
+    Math.max(0, Math.min(len, Math.floor((local - start) / ms)));
+  const caret = (c: number, r: number, t: number) => put(c, r, Math.floor(t / 460) % 2 ? '█' : ' ', ACCENT);
 
   /* 1 · token torus — keywords wrapped onto a rotating solid */
   const torus = (() => {
@@ -239,13 +259,341 @@ export function startHeroArt(el: HTMLPreElement): () => void {
     };
   })();
 
+  /* 7 · token stream — a reply typing itself, with the odds for each next token */
+  const tokenStream = (() => {
+    const TOK: [string, number][][] = [
+      [['Your', .71], ['The', .14], ['Order', .08]],
+      [[' order', .83], [' package', .09], [' item', .05]],
+      [[' shipped', .62], [' is', .21], [' was', .09]],
+      [[' on', .55], [' yesterday', .22], [' today', .12]],
+      [[' Tuesday', .48], [' Monday', .27], [' Friday', .11]],
+      [[' and', .60], [',', .25], ['.', .10]],
+      [[' arrives', .52], [' will', .30], [' is', .10]],
+      [[' tomorrow', .64], [' Thursday', .20], [' soon', .09]],
+      [['.', .91], ['!', .05], [' by', .02]],
+    ];
+    const START = 700, STEP = 700;
+    return (t: number, st: number) => {
+      text(2, 0, '$ stream --model sonnet', MID);
+      text(2, 2, '> where is my order?', DIM);
+      const n = Math.max(0, Math.min(TOK.length, Math.floor((st - START) / STEP)));
+      let c = 2, r = 4;
+      for (let i = 0; i < n; i++) {
+        let s = TOK[i][0][0];
+        if (c + s.length > 45) { r++; c = 2; s = s.trimStart(); }
+        text(c, r, s, i === n - 1 ? ACCENT : MID);
+        c += s.length;
+      }
+      if (n < TOK.length) caret(c, r, t);
+
+      for (let k = 2; k < 44; k++) put(k, 9, '─', DIM);
+      text(2, 10, 'next token', DIM);
+      if (n < TOK.length) {
+        const frac = st < START ? 0 : ((st - START) % STEP) / STEP;
+        const grow = Math.min(1, 0.25 + frac * 1.2);
+        TOK[n].forEach(([tok, p], i) => {
+          const rr = 12 + i, tn = i === 0 ? ACCENT : MID;
+          text(2, rr, p.toFixed(2), tn);
+          text(8, rr, '█'.repeat(Math.max(1, Math.round(p * 18 * grow))), tn);
+          text(28, rr, '"' + tok.trim() + '"', i === 0 ? ACCENT : DIM);
+        });
+      } else {
+        text(2, 12, 'ok  9 tokens · 0.41s', MID);
+        text(2, 13, 'stop_reason: end_turn', DIM);
+      }
+    };
+  })();
+
+  /* 8 · vector search — a query drops into embedding space and finds its neighbours */
+  const vectors = (() => {
+    const rnd = (() => { let s = 7; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; })();
+    const CENTERS: [number, number][] = [[10, 6], [34, 6], [25, 14]];
+    const pts: [number, number][] = [];
+    const seen = new Set<number>();
+    while (pts.length < 52) {
+      const [cc, cr] = CENTERS[pts.length % 3];
+      const c = Math.round(cc + (rnd() + rnd() + rnd() - 1.5) * 12);
+      const r = Math.round(cr + (rnd() + rnd() + rnd() - 1.5) * 4.5);
+      if (c < 2 || c > 45 || r < 2 || r > 17 || seen.has(r * COLS + c)) continue;
+      seen.add(r * COLS + c);
+      pts.push([c, r]);
+    }
+    const dist = (a: [number, number], b: [number, number]) => Math.hypot(a[0] - b[0], (a[1] - b[1]) * ASPECT);
+    const QUERIES = ([[13, 7], [33, 7], [25, 13]] as [number, number][]).map((q) => {
+      const order = pts.map((p, i) => [dist(p, q), i] as [number, number]).sort((a, b) => a[0] - b[0]);
+      return { q, near: order.slice(0, 4), d4: order[3][0] };
+    });
+    return (_t: number, st: number) => {
+      const seg = HOLD / 3;
+      const qi = Math.min(2, Math.floor(st / seg));
+      const cyc = (st - qi * seg) / seg;
+      const { q, near, d4 } = QUERIES[qi];
+      text(2, 0, '$ select * order by emb <=> $q limit 4', MID);
+      const R = cyc < 0.2 ? 0 : cyc < 0.65 ? d4 * 1.1 * ((cyc - 0.2) / 0.45) : d4 * 1.1;
+      if (R > 0 && cyc < 0.65) {
+        for (let a = 0; a < 96; a++) {
+          const an = (a / 96) * Math.PI * 2;
+          put(q[0] + Math.cos(an) * R, q[1] + (Math.sin(an) * R) / ASPECT, '·', MID);
+        }
+      }
+      const hit = new Set(near.map((n) => n[1]));
+      pts.forEach((p, i) => {
+        if (cyc >= 0.65 && hit.has(i)) put(p[0], p[1], '●', ACCENT);
+        else if (R > 0 && dist(p, q) < R) put(p[0], p[1], '•', MID);
+        else put(p[0], p[1], '•', DIM);
+      });
+      const qr = cyc < 0.2 ? 2 + (q[1] - 2) * (1 - Math.pow(1 - cyc / 0.2, 2)) : q[1];
+      put(q[0], qr, '◆', ACCENT);
+      if (cyc >= 0.65) {
+        text(2, 19, 'top-4 cosine', DIM);
+        near.forEach(([d], i) => text(15 + i * 6, 19, (0.99 - d * 0.03).toFixed(2), i === 0 ? ACCENT : MID));
+      }
+      if (cyc >= 0.8) text(2, 21, 'ok  4 rows · hnsw ef_search=40', MID);
+    };
+  })();
+
+  /* 9 · provider failover — a circuit opens, traffic reroutes, then it recovers */
+  const failover = (t: number, st: number) => {
+    text(2, 0, '$ route --chain openai,anthropic,gemini', MID);
+    const waiting = st >= 2500 && st < 3700;
+    const open = st >= 3700 && st < 7500;
+    const half = st >= 7500 && st < 9000;
+    const fallback = open || half;
+    const timeouts = st < 2900 ? 1 : st < 3300 ? 2 : 3;
+    const note0 = waiting ? 'timeout ' + timeouts + '/3' : open ? 'skipped' : half ? 'probe 1 req' : 'serving';
+    const rows: [string, string, string][] = [
+      ['openai', open ? 'open' : half ? 'half-open' : 'closed', note0],
+      ['anthropic', 'closed', fallback ? 'serving' : 'standby'],
+      ['gemini', 'closed', 'standby'],
+    ];
+    rows.forEach(([name, state, note], i) => {
+      const r = 3 + i * 3;
+      const serving = i === 0 ? !fallback : i === 1 && fallback;
+      const tn = serving ? ACCENT : state === 'open' ? DIM : MID;
+      const sym = state === 'open' ? '○' : state === 'half-open' ? (Math.floor(t / 300) % 2 ? '●' : '○') : '●';
+      put(2, r, sym, tn);
+      text(4, r, name.padEnd(10), tn);
+      text(15, r, state.padEnd(10), tn);
+      text(26, r, note, serving ? ACCENT : DIM);
+    });
+    const flight = 2 + Math.floor(1.5 + 1.5 * Math.sin(t / 400));
+    text(2, 12, 'bulkhead  [' + '█'.repeat(flight) + '·'.repeat(10 - flight) + ']', MID);
+    text(2, 14, 'req #1204', DIM);
+    if (waiting) text(12, 14, 'waiting on openai' + '.'.repeat(1 + (Math.floor(t / 300) % 3)), DIM);
+    else text(12, 14, 'routed to ' + (fallback ? 'anthropic' : 'openai') + '  ok', ACCENT);
+    text(2, 17, '└─ every circuit open? escalate:', DIM);
+    text(2, 18, '   a human agent takes the thread', DIM);
+  };
+
+  /* 10 · attention heatmap — a causal matrix filling in row by row */
+  const attention = (() => {
+    const TOKS = ['your', 'order', 'has', 'not', 'arrived', 'yet', '.'];
+    const base = (i: number, j: number) => {
+      let v = Math.pow(0.2 + hash(i + 1, j + 7) * 0.8, 2);
+      if (j === i) v *= 2.2;
+      if (j === i - 1) v *= 1.5;
+      if (j === 0) v *= 1.4;
+      if (i === 4 && j === 3) v *= 3;
+      if (i === 5 && j === 4) v *= 2.5;
+      return v;
+    };
+    const SHADE = ['░░░', '▒▒▒', '▓▓▓', '███'];
+    return (t: number, st: number) => {
+      text(2, 0, '$ attention --head 3', MID);
+      TOKS.forEach((tk, j) => text(12 + j * 4, 2, tk.slice(0, 3).padEnd(3), DIM));
+      let current = -1;
+      TOKS.forEach((_tk, i) => {
+        const rowStart = 500 + i * 850;
+        if (st < rowStart) return;
+        current = i;
+        const r = 4 + i * 2;
+        const w: number[] = [];
+        let sum = 0;
+        for (let j = 0; j <= i; j++) {
+          const v = base(i, j) * (1 + 0.3 * Math.sin(t / 650 + i * 1.7 + j * 2.3));
+          w.push(v);
+          sum += v;
+        }
+        for (let j = 0; j < TOKS.length; j++) {
+          const c = 12 + j * 4;
+          if (j > i) { put(c + 1, r, '·', DIM); continue; }
+          if (st < rowStart + j * 90) continue;
+          const p = w[j] / sum;
+          const k = p < 0.08 ? 0 : p < 0.18 ? 1 : p < 0.32 ? 2 : 3;
+          const tn = k === 3 ? ACCENT : k >= 1 ? MID : DIM;
+          text(c, r, SHADE[k], tn);
+          text(c, r + 1, SHADE[k], tn);
+        }
+      });
+      TOKS.forEach((tk, i) => {
+        if (i > current) return;
+        text(2, 4 + i * 2, tk, i === current ? ACCENT : MID);
+      });
+      if (current >= 0) put(1, 4 + current * 2, '▸', ACCENT);
+      text(2, 19, 'softmax(QK^T / sqrt(d))', MID);
+      text(2, 20, 'head 3 of 8 · causal mask', DIM);
+    };
+  })();
+
+  /* 11 · rag pipeline — a request moving through retrieval and generation */
+  const rag = (() => {
+    const STAGES: [string, string][] = [
+      ['query', '"where is my order?"'],
+      ['embed', 'vec[1536]  0.12 -0.80 0.33 ...'],
+      ['retrieve', 'tenant=acme  top 3  cos>0.82'],
+      ['llm', 'sonnet · grounded in 3 chunks'],
+      ['answer', 'shipped tue, arrives tomorrow'],
+    ];
+    const START = 300, W = 1600;
+    return (_t: number, st: number) => {
+      text(2, 0, '$ rag --tenant acme', MID);
+      const k = Math.floor((st - START) / W);
+      STAGES.forEach(([label, detail], i) => {
+        const r = 2 + i * 3;
+        const done = i < k, active = i === k;
+        const tn = active ? ACCENT : done ? MID : DIM;
+        put(2, r, active ? '▸' : done ? '●' : '○', tn);
+        text(4, r, label, tn);
+        if (done) text(14, r, detail, MID);
+        else if (active) text(14, r, detail.slice(0, typedLen(st - START - i * W, 0, 28, detail.length)), ACCENT);
+        if (i < STAGES.length - 1) {
+          put(3, r + 1, '│', done ? MID : DIM);
+          put(3, r + 2, '│', done ? MID : DIM);
+          const local = (st - START - i * W) / W;
+          if (active && local > 0.55) put(3, local > 0.78 ? r + 2 : r + 1, '▪', ACCENT);
+        }
+      });
+      if (k >= 4) text(2, 17, '└─ low confidence? → human agent', DIM);
+      if (k >= 5) text(2, 19, 'ok  grounded · 3 sources cited', MID);
+    };
+  })();
+
+  /* 12 · neural net — an activation pulse running forward through the layers */
+  const net = (() => {
+    const LAYERS = [4, 6, 6, 3];
+    const XS = [4, 15, 26, 37];
+    const NAMES = ['in', 'h1', 'h2', 'out'];
+    const LABELS = ['ask', 'buy', 'bug'];
+    const nodeRow = (n: number, i: number) => Math.round(3 + (i + 0.5) * (16 / n));
+    const edges: [number, number, number, number, number][] = [];
+    for (let l = 0; l < LAYERS.length - 1; l++) {
+      for (let a = 0; a < LAYERS[l]; a++) {
+        for (let b = 0; b < LAYERS[l + 1]; b++) {
+          if (hash(l * 10 + a, b + 3) > 0.42) edges.push([l, XS[l] + 1, nodeRow(LAYERS[l], a), XS[l + 1] - 1, nodeRow(LAYERS[l + 1], b)]);
+        }
+      }
+    }
+    const PASS = 4400;
+    return (_t: number, st: number) => {
+      text(2, 0, '$ forward --layers 4,6,6,3', MID);
+      const passIdx = Math.floor(st / PASS);
+      const pos = (st % PASS) / 1000;
+      const chosen = passIdx % 3;
+      for (const [, c0, r0, c1, r1] of edges) line(c0, r0, c1, r1, (c, r) => put(c, r, '·', DIM));
+      for (const [l, c0, r0, c1, r1] of edges) {
+        const f = pos - l;
+        if (f <= 0 || f >= 1.3) continue;
+        line(c0, r0, c1, r1, (c, r, fr) => {
+          if (fr <= f && fr > f - 0.3) put(c, r, '•', ACCENT);
+        });
+      }
+      LAYERS.forEach((n, l) => {
+        text(XS[l] - 1, 2, NAMES[l], DIM);
+        for (let i = 0; i < n; i++) {
+          const r = nodeRow(n, i);
+          let on = pos >= l && hash(l * 7 + i, passIdx + 11) > 0.35;
+          if (l === LAYERS.length - 1) on = pos >= 3 && i === chosen;
+          put(XS[l], r, on ? '●' : '○', on ? ACCENT : l === LAYERS.length - 1 ? DIM : MID);
+          if (l === LAYERS.length - 1 && pos >= 3.2) {
+            text(41, r, LABELS[i], i === chosen ? ACCENT : DIM);
+            text(45, r, i === chosen ? '.91' : '.04', i === chosen ? ACCENT : DIM);
+          }
+        }
+      });
+      if (pos >= 3.2) text(2, 20, 'intent = ' + LABELS[chosen], ACCENT);
+    };
+  })();
+
+  /* 13 · tokenizer — a sentence splitting into the ids the model actually sees */
+  const tokenizer = (() => {
+    const TOKS = ['Your', ' order', ' has', ' shipped', ' and', ' arrives', ' tomorrow'];
+    const IDS = [7371, 2015, 468, 14101, 290, 20700, 9439];
+    const RAW = TOKS.join('');
+    const OFF: number[] = [];
+    let o = 0;
+    for (const s of TOKS) { OFF.push(o); o += s.length; }
+    const T0 = 1900, STEP = 650;
+    return (t: number, st: number) => {
+      text(2, 0, '$ tokenize --model sonnet', MID);
+      const n = typedLen(st, 200, 24, RAW.length);
+      text(2, 2, RAW.slice(0, n), MID);
+      if (n < RAW.length) caret(2 + n, 2, t);
+      const k = st < T0 ? 0 : Math.min(TOKS.length, Math.floor((st - T0) / STEP) + 1);
+      let c = 2, r = 5;
+      for (let i = 0; i < k; i++) {
+        const tn = i % 2 ? MID : ACCENT;
+        for (let x = 0; x < TOKS[i].length; x++) put(2 + OFF[i] + x, 3, '─', tn);
+        const w = TOKS[i].length + 2;
+        if (c + w > 46) { c = 2; r += 3; }
+        put(c, r, '[', tn);
+        text(c + 1, r, TOKS[i], tn);
+        put(c + w - 1, r, ']', tn);
+        text(c + 1, r + 1, String(IDS[i]), DIM);
+        c += w;
+      }
+      if (k >= TOKS.length) {
+        text(2, 12, '7 tokens · 43 chars · 6.1 chars/token', MID);
+        text(2, 13, 'the ids are what the model sees', DIM);
+      }
+    };
+  })();
+
+  /* 14 · agent loop — think, call a tool, wait for approval, answer */
+  const agent = (() => {
+    const STEPS: [string, string, number, number][] = [
+      ['think', 'needs the order status first', DIM, MID],
+      ['tool', 'get_order(1204)', ACCENT, ACCENT],
+      ['obs', 'shipped · delivered 9d ago', MID, MID],
+      ['think', 'refund over $50 needs approval', DIM, MID],
+      ['tool', 'issue_refund(1204, $64)', ACCENT, ACCENT],
+      ['gate', 'awaiting approval', ACCENT, ACCENT],
+      ['obs', 'refund queued', MID, MID],
+      ['answer', '"Refund of $64 is on its way."', ACCENT, ACCENT],
+    ];
+    const START = 400, GAP = 1100;
+    return (t: number, st: number) => {
+      text(2, 0, '$ agent run "refund order 1204"', MID);
+      STEPS.forEach(([label, body, lt, bt], i) => {
+        const local = st - START - i * GAP;
+        if (local < 0) return;
+        const r = 2 + i * 2;
+        text(2, r, label, lt);
+        const approved = label === 'gate' && local >= 1000;
+        const s = approved ? 'approved by agent_12' : body;
+        const n = approved ? s.length : typedLen(local, 0, 22, s.length);
+        text(9, r, s.slice(0, n), bt);
+        if (n < s.length || (label === 'gate' && !approved)) caret(9 + n, r, t);
+      });
+    };
+  })();
+
+  // The AI scenes are interleaved with the original engineering ones. The
+  // torus stays first: the reduced-motion still frame is always scene 0.
   const SCENES: { scale: number; draw: (t: number, st: number) => void }[] = [
     { scale: 18, draw: (t) => torus(t) },
+    { scale: 18, draw: tokenStream },
     { scale: 18, draw: (t) => tunnel(t) },
+    { scale: 18, draw: vectors },
     { scale: 18, draw: (t) => gitlog(t) },
+    { scale: 18, draw: failover },
     { scale: 18, draw: rebase },
+    { scale: 18, draw: attention },
     { scale: 18, draw: compile },
+    { scale: 18, draw: rag },
     { scale: 18, draw: callstack },
+    { scale: 18, draw: net },
+    { scale: 18, draw: tokenizer },
+    { scale: 18, draw: agent },
   ];
   const HOLD = 10000, IN = 900, OUT = 700;
 

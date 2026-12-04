@@ -16,6 +16,25 @@ meta:
   - k: 'timeframe'
     v: '2025 — ongoing'
 
+story:
+  heading: 'A green CI run that tested nothing.'
+  problem: 'The first backend gate ran the test suite without migrating a database and without requiring one. Every database-backed test checked whether Postgres was reachable, found nothing, and skipped itself, so the run reported success while the tests that matter most for a multi-tenant system never executed. A second step never compiled the test targets at all and was green for the same reason.'
+  fixes:
+    - t: 'Fail instead of skip'
+      d: 'REQUIRE_DB_TESTS=1 is set for the whole job. A database test that cannot reach its database now panics with the reason instead of passing quietly.'
+    - t: 'Count what ran'
+      d: 'The backend gate reads the executed-test count from cargo nextest and fails if it falls below a committed floor, so a silent drop in tests run breaks the build.'
+    - t: 'One gate, not two'
+      d: 'A weaker duplicate workflow checked the same concern with less rigour, so its green result meant nothing. I removed it; backend.yml is the only backend gate.'
+  proof:
+    heading: 'how I verified the fix'
+    lead: 'A gate that now fails loudly still has to be shown to catch a real failure. A scheduled workflow, Gate Verification, runs the proof every Sunday against the same Postgres and Redis services as the real gate.'
+    steps:
+      - 'break a test on purpose: change the expected status code in the health test to 418'
+      - 'fail the workflow if the break was a no-op, because then it would prove nothing'
+      - 'run the full gate and capture its exit code'
+      - 'assert the exit code is non-zero, and revert the break'
+
 context:
   - k: 'what it is'
     v: 'One deployment shared by many businesses. Each tenant runs its own AI agent, prompts, knowledge base and channels, with a dashboard for its team and a second surface for the platform operators.'
@@ -156,7 +175,7 @@ outcome:
   - k: 'technical'
     v: 'One Rust codebase deployed as three units, 23 domain modules behind compile-time boundaries, 77 migrations, and 16 decision records that explain why the system has the shape it has.'
   - k: 'lessons'
-    v: 'A quality gate needs its own verification. A suite that skipped without a database and a CI step that never compiled the test targets both reported green. I now confirm that each gate executes before I trust its result.'
+    v: 'A green result is only evidence if the gate actually ran. The engineering story above is the case in point, and I now check every gate by breaking something on purpose and watching it fail.'
   - k: 'status'
     v: 'In active development. Production hardening, multi-factor authentication and envelope encryption are the most recent specs to land.'
 

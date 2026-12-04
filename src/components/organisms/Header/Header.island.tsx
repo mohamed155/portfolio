@@ -18,8 +18,8 @@ import { useActiveSection } from '../../../lib/useActiveSection';
 type Theme = 'dark' | 'light';
 
 const NAV: [string, string][] = [
-  ['01', 'about'], ['02', 'skills'], ['03', 'experience'],
-  ['04', 'work'], ['06', 'education'], ['07', 'contact']
+  ['01', 'about'], ['02', 'work'], ['03', 'skills'],
+  ['04', 'experience'], ['06', 'education'], ['07', 'contact']
 ];
 
 export default function HeaderIsland({ active }: { active?: string }) {

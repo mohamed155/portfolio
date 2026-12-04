@@ -17,6 +17,7 @@ import type { CollectionEntry } from 'astro:content';
 import PageLayout from './PageLayout.astro';
 import { SITE } from '../lib/site';
 import CaseStudyHero from '../components/organisms/CaseStudyHero/CaseStudyHero.astro';
+import EngineeringStory from '../components/organisms/EngineeringStory/EngineeringStory.astro';
 import ContextGrid from '../components/organisms/ContextGrid/ContextGrid.astro';
 import ChallengeList from '../components/organisms/ChallengeList/ChallengeList.astro';
 import RoleGrid from '../components/organisms/RoleGrid/RoleGrid.astro';
@@ -73,6 +74,7 @@ const structuredData = {
 
   <slot />
 
+  {data.story && <EngineeringStory story={data.story} />}
   <ContextGrid context={data.context} />
   <ChallengeList challenges={data.challenges} />
   <RoleGrid role={data.role} />
