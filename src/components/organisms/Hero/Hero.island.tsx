@@ -4,7 +4,11 @@
 // Hand-rolls the caret markup — a React island can't import the Caret
 // .astro atom.
 import { useEffect, useRef, useState } from 'react';
-import { startHeroArt } from '../../../lib/hero-art';
+import { startHeroArt, heroArtStill } from '../../../lib/hero-art';
+
+// Same string on the server and in the browser (heroArtStill is deterministic),
+// so the <pre> hydrates without a mismatch.
+const ART_STILL = heroArtStill();
 
 const TYPE = [
   { text: 'whoami', speed: 52, pause: 320 },
@@ -15,7 +19,6 @@ const TYPE = [
 ] as const;
 
 const PRINTS = 4;
-
 export default function HeroIntro() {
   // Starts fully typed — matches what client:load's SSR pass renders (no
   // window/sessionStorage there), so hydration never disagrees with the
@@ -142,6 +145,8 @@ export default function HeroIntro() {
         <pre
           ref={artRef}
           aria-hidden="true"
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: ART_STILL }}
           className="m-0 h-[24.15em] select-none overflow-hidden whitespace-pre text-center font-body text-[clamp(11px,1.16vw,14px)] leading-[1.05] tracking-[.055em] text-fg2 to-md:justify-self-center to-md:text-[min(2.8vw,13px)] to-md:[@media(max-height:700px)]:text-[min(2vw,9px)]"
         />
       </div>

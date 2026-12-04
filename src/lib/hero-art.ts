@@ -7,7 +7,16 @@
 // forward pass, a tokenizer split and an agent loop with an approval gate). Every transition uses the same reading-order "print" mask as the
 // rest of the terminal chrome, so a scene change reads as one continuous
 // typing pass. Ported from the Claude Design source (Portfolio v2.dc.html).
-export function startHeroArt(el: HTMLPreElement): () => void {
+// A still of the first scene, as the HTML for the <pre>. Rendered into the
+// server HTML so the hero's largest element paints without waiting for any
+// JavaScript (that was the page's LCP). Deterministic: fixed clock, no random.
+export function heroArtStill(): string {
+  const box = { innerHTML: '' };
+  startHeroArt(box as HTMLPreElement, true);
+  return box.innerHTML;
+}
+
+export function startHeroArt(el: HTMLPreElement, still = false): () => void {
   const COLS = 48;
   const ROWS = 23;
   const CELLS = COLS * ROWS;
@@ -597,7 +606,10 @@ export function startHeroArt(el: HTMLPreElement): () => void {
   ];
   const HOLD = 10000, IN = 900, OUT = 700;
 
-  let artT0 = performance.now();
+  // `still` pins the clock so the server and client strings match. When the
+  // <pre> already holds the server's still frame, the live animation starts
+  // past scene 0's print-in, so hydration doesn't blank the art and retype it.
+  let artT0 = still ? 0 : performance.now() - (el.firstChild ? IN : 0);
   let artFull = false;
   let raf = 0;
 
@@ -647,6 +659,11 @@ export function startHeroArt(el: HTMLPreElement): () => void {
     el.innerHTML = out;
   };
 
+  if (still) {
+    artFull = true;
+    draw(IN);
+    return () => {};
+  }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     // One still frame of the first scene — no cycling, no typing.
     artFull = true;
