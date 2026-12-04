@@ -181,7 +181,11 @@ async function handleContact(request: Request, env: Env): Promise<Response> {
 
   try {
     await env.CONTACT_EMAIL.send(new EmailMessage(env.CONTACT_FROM, env.CONTACT_TO, buildEmail(env, name, email, message)));
-  } catch {
+  } catch (err) {
+    // Server-side only: the visitor just sees a generic error. The message
+    // names the Email Routing problem (unverified destination, domain not
+    // onboarded, sender not on the domain).
+    console.error('contact send failed:', err instanceof Error ? err.message : String(err));
     return json({ error: 'send_failed' }, 502);
   }
   return json({ ok: true });
