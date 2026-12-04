@@ -9,6 +9,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "dev:worker": "wrangler dev",
     "astro": "astro",
     "deploy": "pnpm build && wrangler deploy"
   },

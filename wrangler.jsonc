@@ -1,8 +1,25 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "portfolio",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-09-05",
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    // Only the API goes through the Worker; every other path is served from
+    // ./dist directly, exactly as before.
+    "run_worker_first": ["/api/*"]
+  },
+  // Email Routing binding. Sends only to this verified destination address, and
+  // CONTACT_FROM must be an address on a domain with Email Routing enabled.
+  "send_email": [
+    { "name": "CONTACT_EMAIL", "destination_address": "mohamedahmedramadan154@gmail.com" }
+  ],
+  "vars": {
+    // Hostnames a Turnstile token may be issued for. Never add localhost here;
+    // local values come from .dev.vars.
+    "TURNSTILE_HOSTNAMES": "mohamed-ramadan.net,www.mohamed-ramadan.net",
+    "CONTACT_TO": "mohamedahmedramadan154@gmail.com",
+    "CONTACT_FROM": "contact@mohamed-ramadan.net"
   }
+  // Secret (not stored in this file):  wrangler secret put TURNSTILE_SECRET
 }

@@ -24,7 +24,11 @@ export default defineConfig({
   // Tailwind 4 ships as a Vite plugin. The @astrojs/tailwind integration is
   // deprecated — do not add it, and do not create a tailwind.config.mjs.
   // Theme customisation lives in src/styles/theme.css via @theme.
-  vite: { plugins: [tailwindcss()] },
+  // In dev, forward the contact API to `wrangler dev` (pnpm dev:worker).
+  vite: {
+    plugins: [tailwindcss()],
+    server: { proxy: { '/api': 'http://localhost:8787' } },
+  },
 
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
 

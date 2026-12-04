@@ -8,3 +8,7 @@ export const SITE = {
   linkedin: 'https://www.linkedin.com/in/mohamed-ahmed-ramadan',
   resume: 'https://drive.google.com/file/d/1JTkezq7VtzipKd-Dh3PjRgJrMdgU3M-C/view?usp=sharing'
 } as const;
+
+// Cloudflare Turnstile site key for the contact form. Public by design; the
+// matching secret lives only in the Worker (wrangler secret put TURNSTILE_SECRET).
+export const TURNSTILE_SITEKEY = '0x4AAAAAAGfQM3_HcqnlrZjJ';

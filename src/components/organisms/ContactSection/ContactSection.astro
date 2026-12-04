@@ -2,6 +2,7 @@
 import SectionHeader from '../../molecules/SectionHeader/SectionHeader.astro';
 import Badge from '../../atoms/Badge/Badge.astro';
 import Button from '../../atoms/Button/Button.astro';
+import ContactForm from '../ContactForm/ContactForm.island.tsx';
 import { SITE } from '../../../lib/site';
 ---
 
@@ -31,5 +32,11 @@ import { SITE } from '../../../lib/site';
     <Button variant="outline" href={SITE.linkedin} target="_blank" rel="noopener noreferrer">linkedin &#8599;</Button>
     <Button variant="outline" href={SITE.github} target="_blank" rel="noopener noreferrer">github &#8599;</Button>
     <Button variant="ghost" href="/resume">resume &#8599;</Button>
+  </div>
+
+  <div data-reveal class="relative mt-14 max-w-[640px] border-t border-t-bd2 pt-10">
+    <h3 class="font-display text-h3 font-bold tracking-heading text-fg">Send a message</h3>
+    <p class="mb-6 mt-3 text-body-sm leading-[1.75] text-fg2">Prefer a form? It reaches the same inbox as the email above.</p>
+    <ContactForm client:visible />
   </div>
 </section>

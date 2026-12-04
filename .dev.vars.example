@@ -1,0 +1,5 @@
+# Local values for `pnpm dev:worker` (wrangler dev). Copy to .dev.vars, which is git-ignored.
+# Never commit a real secret.
+TURNSTILE_SECRET=replace-with-the-widget-secret
+# Local-only: localhost is allowed here and must NOT be in wrangler.jsonc.
+TURNSTILE_HOSTNAMES=localhost,127.0.0.1
