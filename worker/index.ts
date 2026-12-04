@@ -52,10 +52,17 @@ function originAllowed(request: Request, hosts: string[]): boolean {
   }
 }
 
-async function verifyTurnstile(token: unknown, request: Request, env: Env, hosts: string[]): Promise<boolean> {
-  if (typeof token !== 'string' || token.length === 0 || token.length > 2048) return false;
+/**
+ * Returns null when the token is valid, otherwise a short reason code. The
+ * client only ever sees a generic 403; the reason goes to the Worker logs
+ * (wrangler tail / dashboard) so a misconfiguration is diagnosable. Reasons
+ * never contain the secret or the token.
+ */
+async function verifyTurnstile(token: unknown, request: Request, env: Env, hosts: string[]): Promise<string | null> {
+  if (typeof token !== 'string' || token.length === 0 || token.length > 2048) return 'bad_token_shape';
   // An empty allowlist means "reject", never "allow anything".
-  if (hosts.length === 0 || !env.TURNSTILE_SECRET) return false;
+  if (hosts.length === 0) return 'empty_hostname_allowlist';
+  if (!env.TURNSTILE_SECRET) return 'secret_not_configured';
 
   const form = new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token });
   const ip = request.headers.get('cf-connecting-ip');
@@ -67,16 +74,21 @@ async function verifyTurnstile(token: unknown, request: Request, env: Env, hosts
       body: form,
       signal: AbortSignal.timeout(10_000),
     });
-    if (!res.ok) return false;
-    const out = (await res.json()) as { success?: boolean; action?: string; hostname?: string };
-    return (
-      out.success === true &&
-      out.action === ACTION &&
-      typeof out.hostname === 'string' &&
-      hosts.includes(out.hostname.toLowerCase())
-    );
+    if (!res.ok) return `siteverify_http_${res.status}`;
+    const out = (await res.json()) as {
+      success?: boolean;
+      action?: string;
+      hostname?: string;
+      'error-codes'?: string[];
+    };
+    if (out.success !== true) return `rejected_by_cloudflare:${(out['error-codes'] ?? []).join(',') || 'no_code'}`;
+    if (out.action !== ACTION) return `action_mismatch:${out.action ?? 'none'}`;
+    if (typeof out.hostname !== 'string' || !hosts.includes(out.hostname.toLowerCase())) {
+      return `hostname_not_allowed:${out.hostname ?? 'none'}`;
+    }
+    return null;
   } catch {
-    return false;
+    return 'siteverify_unreachable';
   }
 }
 
@@ -127,7 +139,10 @@ async function handleContact(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, { allow: 'POST' });
 
   const hosts = allowedHostnames(env);
-  if (!originAllowed(request, hosts)) return forbidden();
+  if (!originAllowed(request, hosts)) {
+    console.warn('contact rejected: origin_not_allowed', request.headers.get('origin') ?? 'none');
+    return forbidden();
+  }
   if (!(request.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) {
     return json({ error: 'bad_request' }, 415);
   }
@@ -150,7 +165,11 @@ async function handleContact(request: Request, env: Env): Promise<Response> {
   if (typeof data.website === 'string' && data.website.trim() !== '') return json({ ok: true });
 
   // Turnstile first, so unverified traffic never gets as far as validation detail.
-  if (!(await verifyTurnstile(data.token, request, env, hosts))) return forbidden();
+  const failure = await verifyTurnstile(data.token, request, env, hosts);
+  if (failure) {
+    console.warn('contact rejected: turnstile', failure);
+    return forbidden();
+  }
 
   const name = typeof data.name === 'string' ? oneLine(data.name) : '';
   const email = typeof data.email === 'string' ? data.email.trim() : '';

@@ -3,6 +3,8 @@
   "name": "portfolio",
   "main": "worker/index.ts",
   "compatibility_date": "2026-09-05",
+  // Keep Worker logs in the dashboard so a rejected contact request can be diagnosed.
+  "observability": { "enabled": true },
   "assets": {
     "directory": "./dist",
     // Only the API goes through the Worker; every other path is served from
