@@ -142,7 +142,7 @@ export default function HeroIntro() {
         <pre
           ref={artRef}
           aria-hidden="true"
-          className="m-0 h-[24.15em] select-none overflow-hidden whitespace-pre text-center font-body text-[clamp(11px,1.16vw,14px)] leading-[1.05] tracking-[.055em] text-fg2 to-md:justify-self-center to-md:text-[min(2.8vw,13px)]"
+          className="m-0 h-[24.15em] select-none overflow-hidden whitespace-pre text-center font-body text-[clamp(11px,1.16vw,14px)] leading-[1.05] tracking-[.055em] text-fg2 to-md:justify-self-center to-md:text-[min(2.8vw,13px)] to-md:[@media(max-height:700px)]:text-[min(2vw,9px)]"
         />
       </div>
 
@@ -153,7 +153,7 @@ export default function HeroIntro() {
             <span aria-hidden="true" className="ml-[2px] inline-block h-[.95em] w-[.5em] align-[-.12em] animate-blink bg-ac" />
           )}
         </span>
-        <span className="text-[clamp(13px,1.5vw,17px)] text-fg3">
+        <span className="text-[clamp(13px,1.5vw,17px)] text-fg2">
           {typed(4)}
           {ti === 4 && (
             <span aria-hidden="true" className="ml-[2px] inline-block h-[.95em] w-[.5em] align-[-.12em] animate-blink bg-ac" />

@@ -118,10 +118,10 @@ export default function HeaderIsland({ active }: { active?: string }) {
         <a href="/" onClick={handleLogoClick} className="flex min-w-0 items-center gap-2.5 text-ui text-fg hover:text-ac">
           <span className="inline-flex h-[26px] w-[26px] flex-none items-center justify-center bg-ac font-display text-[12px] font-bold text-acfg">MR</span>
           <span className="truncate tracking-ui">mohamed_ramadan</span>
-          <span className="text-label tracking-nav text-fg3 to-sm:hidden">/ sr. ai software engineer</span>
+          <span className="text-label tracking-nav whitespace-nowrap text-fg3 [@media(width<=1260px)]:hidden">/ sr. ai software engineer</span>
         </a>
 
-        <nav aria-label="Sections" className="ml-auto flex gap-0.5 to-sm:hidden">
+        <nav aria-label="Sections" className="ml-auto flex gap-0.5 to-xl:hidden">
           {NAV.map(([n, label]) => {
             const on = activeLabel === label;
             return (
@@ -160,7 +160,7 @@ export default function HeaderIsland({ active }: { active?: string }) {
             onClick={() => setMenu(true)}
             aria-expanded={menu}
             aria-label="Open menu"
-            className="hidden h-8 w-8 items-center justify-center border border-bd text-fg2 hover:border-ac hover:text-ac to-sm:inline-flex"
+            className="hidden h-8 w-8 items-center justify-center border border-bd text-fg2 hover:border-ac hover:text-ac to-xl:inline-flex"
           >≡</button>
         </div>
       </div>
