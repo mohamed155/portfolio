@@ -4,7 +4,7 @@
 // (worker/index.ts), which verifies the Turnstile token before sending mail.
 // Hand-rolled field/button classes: a React island can't import the .astro atoms.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { TURNSTILE_SITEKEY } from '../../../lib/site';
+import { SITE, TURNSTILE_SITEKEY } from '../../../lib/site';
 
 interface TurnstileApi {
   render(
@@ -16,6 +16,10 @@ interface TurnstileApi {
       callback: (token: string) => void;
       'expired-callback': () => void;
       'error-callback': () => void;
+      'timeout-callback': () => void;
+      'unsupported-callback': () => void;
+      'before-interactive-callback': () => void;
+      'after-interactive-callback': () => void;
     },
   ): string;
   reset(id: string): void;
@@ -29,19 +33,28 @@ declare global {
 
 const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
-function loadTurnstile(): Promise<TurnstileApi> {
+// How long the widget may sit on screen without a token before we offer a way out.
+const VERIFY_TIMEOUT_MS = 15_000;
+
+// A retry needs its own URL: the browser would otherwise attach a new tag to the
+// request that is still hanging instead of fetching again.
+function loadTurnstile(attempt: number): Promise<TurnstileApi> {
+  const src = attempt ? `${SCRIPT_SRC}&retry=${attempt}` : SCRIPT_SRC;
   return new Promise((resolve, reject) => {
     if (window.turnstile) return resolve(window.turnstile);
-    let s = document.querySelector<HTMLScriptElement>(`script[src="${SCRIPT_SRC}"]`);
+    let s = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`);
     if (!s) {
       s = document.createElement('script');
-      s.src = SCRIPT_SRC;
+      s.src = src;
       s.async = true;
       s.defer = true;
       document.head.appendChild(s);
     }
     s.addEventListener('load', () => (window.turnstile ? resolve(window.turnstile) : reject(new Error('turnstile'))));
-    s.addEventListener('error', () => reject(new Error('turnstile')));
+    s.addEventListener('error', () => {
+      s.remove(); // a failed tag never fires again; drop it so a retry refetches
+      reject(new Error('turnstile'));
+    });
   });
 }
 
@@ -59,10 +72,16 @@ export default function ContactForm() {
   const [captchaFailed, setCaptchaFailed] = useState(false);
   const [status, setStatus] = useState<Status>('idle');
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [inView, setInView] = useState(false);
+  const [interactive, setInteractive] = useState(false);
+  // "send another" mounts a fresh form, which needs a fresh widget.
+  const formShown = status !== 'sent';
 
   useEffect(() => {
+    if (!formShown) return;
     let cancelled = false;
-    loadTurnstile()
+    loadTurnstile(attempt)
       .then((ts) => {
         if (cancelled || !widgetEl.current) return;
         widgetId.current = ts.render(widgetEl.current, {
@@ -72,6 +91,11 @@ export default function ContactForm() {
           callback: (t) => { setToken(t); setCaptchaFailed(false); },
           'expired-callback': () => setToken(''),
           'error-callback': () => { setToken(''); setCaptchaFailed(true); },
+          'timeout-callback': () => { setToken(''); setCaptchaFailed(true); },
+          'unsupported-callback': () => setCaptchaFailed(true),
+          // A visitor solving a checkbox isn't a stall: pause the timer.
+          'before-interactive-callback': () => setInteractive(true),
+          'after-interactive-callback': () => setInteractive(false),
         });
       })
       .catch(() => !cancelled && setCaptchaFailed(true));
@@ -80,7 +104,32 @@ export default function ContactForm() {
       if (widgetId.current && window.turnstile) window.turnstile.remove(widgetId.current);
       widgetId.current = null;
     };
-  }, []);
+  }, [attempt, formShown]);
+
+  // The challenge can wait until the widget is visible, so only time it then.
+  useEffect(() => {
+    const el = widgetEl.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [formShown]);
+
+  // Covers a script or challenge that stalls without ever reporting an error.
+  useEffect(() => {
+    if (!inView || token || interactive || captchaFailed || !formShown) return;
+    const timer = setTimeout(() => setCaptchaFailed(true), VERIFY_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [inView, token, interactive, captchaFailed, formShown, attempt]);
+
+  function retry() {
+    // A script still pending from the last attempt would block a new request.
+    if (!window.turnstile) document.querySelectorAll(`script[src^="${SCRIPT_SRC}"]`).forEach((s) => s.remove());
+    setToken('');
+    setInteractive(false);
+    setCaptchaFailed(false);
+    setAttempt((n) => n + 1);
+  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -182,11 +231,21 @@ export default function ContactForm() {
           {status === 'error'
             ? error
             : captchaFailed
-              ? 'Verification could not load. Please email me directly.'
+              ? 'Verification did not finish.'
               : !token
                 ? 'verifying…'
                 : ''}
         </span>
+        {captchaFailed && (
+          <span className="flex gap-4 text-ui-sm uppercase tracking-caps">
+            <button type="button" onClick={retry} className="text-ac hover:text-fg">
+              retry
+            </button>
+            <a href={`mailto:${SITE.email}`} className="text-ac hover:text-fg">
+              email me
+            </a>
+          </span>
+        )}
       </div>
     </form>
   );

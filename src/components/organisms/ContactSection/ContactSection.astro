@@ -37,6 +37,7 @@ import { SITE } from '../../../lib/site';
   <div data-reveal class="relative mt-14 max-w-[640px] border-t border-t-bd2 pt-10">
     <h3 class="font-display text-h3 font-bold tracking-heading text-fg">Send a message</h3>
     <p class="mb-6 mt-3 text-body-sm leading-[1.75] text-fg2">Prefer a form? It reaches the same inbox as the email above.</p>
-    <ContactForm client:visible />
+    <!-- Hydrate before it scrolls into view, so the check is under way on arrival. -->
+    <ContactForm client:visible={{ rootMargin: '800px' }} />
   </div>
 </section>
