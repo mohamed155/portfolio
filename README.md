@@ -117,7 +117,7 @@ src/
 
 ## Islands
 
-Five behaviours need JavaScript. Everything else is static.
+Six behaviours need JavaScript. Everything else is static.
 
 | Island | Directive | Why |
 | :--- | :--- | :--- |
@@ -126,6 +126,7 @@ Five behaviours need JavaScript. Everything else is static.
 | `BootSequence.island.tsx` | `client:only="react"` | Decides from `sessionStorage`/`matchMedia` whether to render at all — an SSR pass would guarantee a hydration mismatch |
 | `Capabilities.island.tsx` | `client:visible` | Tabs are below the fold on every viewport |
 | `StatusBar.island.tsx` | `client:idle` | Cosmetic; never blocks interaction |
+| `ContactForm.island.tsx` | `client:visible` | The form sits in the contact section, well below the fold |
 
 View Transitions (`<ClientRouter />`) keep the document alive across navigations, which means
 any `useEffect` that animates on mount replays on every click. Islands that animate are gated
@@ -176,13 +177,8 @@ must not drift (`tokens.css`, `theme.css`, `content.config.ts`, `astro.config.mj
 If a reference doc and the live code disagree, the code is what ships — but the drift is worth
 fixing in both places.
 
-## Before deploying
+## Site URL
 
-`astro.config.mjs` still has the placeholder site URL:
-
-```js
-site: 'https://example.com',
-```
-
-Set it to the real domain first. The sitemap, canonical URLs and Open Graph image paths are all
-absolute, and they are wrong until this is set.
+`site` in `astro.config.mjs` is set to `https://mohamed-ramadan.net`. The sitemap, canonical URLs
+and Open Graph image paths are built from it. If the domain changes, update it there and in the
+sitemap line of `public/robots.txt`.

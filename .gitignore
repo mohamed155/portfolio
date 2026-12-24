@@ -44,3 +44,9 @@ Thumbs.db
 !.vscode/extensions.json
 !.vscode/launch.json
 !.vscode/settings.json
+
+# graphify knowledge graph output
+graphify-out/
+
+# MCP config temp file
+.mcp.json.tmp
