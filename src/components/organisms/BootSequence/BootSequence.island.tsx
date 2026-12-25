@@ -7,7 +7,7 @@ const BOOT: [string, string][] = [
   ['init portfolio.mr', ''],
   ['load profile: mohamed ramadan', 'ok'],
   ['resolve stack: rust / postgres / angular', 'ok'],
-  ['load decisions: 16 adrs', 'ok'],
+  ['load decisions: 24 adrs', 'ok'],
   ['mount sections [07]', 'ok'],
   ['experience 8+ yrs · 11 roles', 'ok'],
   ['render', 'ready'],
