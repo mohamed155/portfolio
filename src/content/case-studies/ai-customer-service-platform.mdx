@@ -14,7 +14,7 @@ meta:
   - k: 'stack'
     v: 'Rust · Axum · PostgreSQL · pgvector · Redis · Angular · NgRx'
   - k: 'timeframe'
-    v: '2025 — ongoing'
+    v: '2026 — ongoing'
 
 story:
   heading: 'A green CI run that tested nothing.'
@@ -62,12 +62,12 @@ challenges:
 
 role:
   heading: 'System architecture, end to end.'
-  blurb: 'I set the quality-attribute priorities, wrote the architecture reference and the decision records, and built the backend and both frontends. The work runs spec-first: 34 feature specs, each with a plan and a task list, with AI coding agents implementing under those specs and my review.'
+  blurb: 'I set the quality-attribute priorities, wrote the architecture reference and the decision records, and built the backend and both frontends. The work runs spec-first: 36 feature specs, each with a plan and a task list, with AI coding agents implementing under those specs and my review.'
   items:
     - t: 'Architecture & decisions'
-      d: 'The system architecture document, 16 accepted ADRs and a STRIDE threat model. Accepted records are never rewritten, only superseded.'
+      d: 'The system architecture document, 24 accepted ADRs and a STRIDE threat model. Accepted records are never rewritten, only superseded.'
     - t: 'Backend design'
-      d: 'The Rust workspace: 23 domain modules, 9 shared crates, the provider adapters and one composition root. Schema design across 77 migrations.'
+      d: 'The Rust workspace: 20 domain modules, 11 shared crates, the provider adapters and one composition root. Schema design across 116 migrations.'
     - t: 'Frontend architecture'
       d: 'An Angular workspace with a dashboard and a separate widget, state ownership split between NgRx Store and SignalStore, and feature boundaries enforced by a lint rule.'
     - t: 'Operability'
@@ -84,11 +84,11 @@ architecture:
     tags: ['Axum', 'Rate limiting']
   - layer: 'L3 · api'
     title: 'API run mode'
-    desc: 'Dashboard, platform and auth routes under /api/v1. Cookie sessions, CSRF checks, permission-based RBAC, and an OpenAPI document checked against a route inventory in CI.'
+    desc: 'Dashboard, platform and auth routes under /api/v1. EdDSA access tokens with rotating refresh tokens in HttpOnly cookies, CSRF checks, permission-based RBAC, and an OpenAPI document checked against a route inventory in CI.'
     tags: ['Axum', 'OpenAPI', 'RBAC']
   - layer: 'L4 · domain'
     title: 'Modular monolith'
-    desc: '23 module crates: conversations, knowledge, escalations, tools, billing, audit and more. The crate graph enforces dependency direction at compile time.'
+    desc: '20 module crates: conversations, knowledge, escalations, tools, billing, privacy, audit and more. The crate graph enforces dependency direction at compile time, and CI checks the module boundaries.'
     tags: ['Rust', 'Hexagonal modules']
   - layer: 'L5 · async'
     title: 'Worker run mode'
@@ -153,31 +153,31 @@ features:
 
 quality:
   - t: 'Tenant isolation'
-    d: 'Row-Level Security policies, tenant-scoped transactions, a role-verification script, and a tenant-switch isolation suite in Playwright.'
+    d: 'Row-Level Security policies, composite tenant keys between tenant tables, tenant-scoped transactions, a role-verification script, and a tenant-switch isolation suite in Playwright.'
   - t: 'Security'
-    d: 'Argon2id password hashing, TOTP multi-factor authentication, envelope encryption for tenant secrets, a content security policy with Trusted Types, and audit logs.'
+    d: 'Argon2id hashing, TOTP multi-factor authentication, login lockout, envelope encryption for tenant secrets, guarded outbound HTTP, time-limited and reasoned platform access to tenants, and audit logs.'
   - t: 'Resilience'
     d: 'A circuit breaker and a bulkhead per AI provider and on the WhatsApp client. Only unavailability and timeouts open a circuit; a bad key or a rate limit does not.'
   - t: 'Testing'
-    d: 'About 1,870 Rust tests, 201 frontend spec files and 19 Playwright suites, including runs against the real backend rather than mocks.'
+    d: 'About 2,400 Rust tests, over 200 frontend spec files and 25 Playwright suites, including runs against the real backend rather than mocks.'
   - t: 'API contract'
     d: 'OpenAPI generated from the handlers and compared with an expected route inventory for set equality, so an undocumented or removed route fails the build.'
   - t: 'Observability'
     d: 'Traces, metrics and logs through OpenTelemetry, Prometheus alert rules with their own tests, and health and readiness probes on every run mode.'
   - t: 'Frontend discipline'
-    d: 'A lint rule blocks imports across feature boundaries, bundle budgets fail the build, and message catalogs load per feature area at runtime.'
+    d: 'A lint rule blocks imports across feature boundaries, bundle budgets fail the build, message catalogs load per feature area, layouts work right to left, and axe checks accessibility end to end.'
   - t: 'Operations'
     d: 'k6 load tests for dashboard reads, webhook ingest and widget conversations. Deploy, rollback, backup, restore and backup-verification scripts with runbooks.'
 
 outcome:
   - k: 'results'
-    v: 'A working multi-tenant platform: AI agents answer in the widget and on WhatsApp from tenant knowledge, escalate to human agents with routing and notifications, and are managed from one dashboard with billing, analytics and audit logs.'
+    v: 'A working multi-tenant platform: AI agents answer in the widget and on WhatsApp from tenant knowledge, escalate to human agents with capacity-aware routing and in-app and email notifications, and are managed from one dashboard with billing, analytics and audit logs.'
   - k: 'technical'
-    v: 'One Rust codebase deployed as three units, 23 domain modules behind compile-time boundaries, 77 migrations, and 16 decision records that explain why the system has the shape it has.'
+    v: 'One Rust codebase deployed as three units, 20 domain modules behind compile-time boundaries, 116 migrations, and 24 decision records that explain why the system has the shape it has.'
   - k: 'lessons'
     v: 'A green result is only evidence if the gate actually ran. The engineering story above is the case in point, and I now check every gate by breaking something on purpose and watching it fail.'
   - k: 'status'
-    v: 'In active development. Production hardening, multi-factor authentication and envelope encryption are the most recent specs to land.'
+    v: 'In active development and not yet deployed. Email notifications, the Paddle billing backend with tenant checkout APIs and the SLA backend for escalations are the latest work to land.'
 
 status: '● in active development'
 

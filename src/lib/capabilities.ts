@@ -14,7 +14,7 @@ export const CATS: Capability[] = [
   {
     name: 'System Design', level: 'Core Specialty', primary: true, lead: 4,
     blurb: 'Deciding the shape of a system before building it: bounded contexts and the direction of their dependencies, how tenants are isolated, what runs in a request and what runs in a worker, and which failures the design absorbs. I record each decision as an ADR with the alternatives I rejected.',
-    applied: 'AI Customer Service Platform — 16 ADRs, 23 domain modules, api / gateway / worker run modes',
+    applied: 'AI Customer Service Platform — 24 ADRs, 20 domain modules, api / gateway / worker run modes',
     skills: ['Modular Monoliths', 'Hexagonal Architecture', 'Multi-tenancy', 'Transactional Outbox', 'Domain-Driven Design', 'Event-driven Design', 'API Design', 'Architecture Decision Records', 'Threat Modeling'],
   },
   {
@@ -44,7 +44,7 @@ export const CATS: Capability[] = [
   {
     name: 'Backend & Data', level: 'Advanced', primary: false, lead: 3,
     blurb: 'Services with the invariants in the type system and the database: tenant-scoped transactions, Row-Level Security, UUIDv7 keys, a PostgreSQL-backed job queue, Redis for caching and fan-out, and OpenAPI contracts checked in CI. Rust first, with Node and NestJS behind it.',
-    applied: 'Rust/Axum workspace for the AI Customer Service Platform — 77 migrations, 6 CI workflows',
+    applied: 'Rust/Axum workspace for the AI Customer Service Platform — 116 migrations, 6 CI workflows',
     skills: ['Rust', 'Axum', 'PostgreSQL', 'SQLx', 'Redis', 'OpenAPI', 'Node.js', 'NestJS', 'Prisma'],
   },
   {
